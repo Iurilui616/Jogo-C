@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C Code Music Generator - Transforme Código em Música</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #667eea;
+            --secondary: #764ba2;
+            --accent: #f093fb;
+            --success: #4facfe;
+            --warning: #43e97b;
+            --danger: #fa709a;
+            
+            --bg-primary: #0a0e27;
+            --bg-secondary: #1a1f3a;
+            --bg-tertiary: #2d3561;
+            --text-primary: #ffffff;
+            --text-secondary: #b8c5d6;
+            --text-muted: #8892b0;
+            --border: #2d3561;
+            
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.1);
+            --shadow-2xl: 0 25px 50px rgba(0, 0, 0, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .header {
+            padding: 2rem 0;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000"><defs><radialGradient id="a" cx="50%" cy="50%"><stop offset="0%" stop-color="%23667eea" stop-opacity="0.1"/><stop offset="100%" stop-color="%23764ba2" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="200" r="100" fill="url(%23a)"/><circle cx="800" cy="300" r="150" fill="url(%23a)"/><circle cx="400" cy="700" r="120" fill="url(%23a)"/></svg>');
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .code-panel, .music-panel {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-xl);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .code-panel::before, .music-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-title i {
+            color: var(--primary);
+        }
+
+        .code-editor {
+            position: relative;
+        }
+
+        .code-textarea {
+            width: 100%;
+            height: 300px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            color: var(--text-primary);
+            resize: none;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .code-textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .code-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+            color: var(--text-primary);
+        }
+
+        /* Music Visualizer */
+        .music-visualizer {
+            height: 300px;
+            background: var(--bg-primary);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .visualizer-bars {
+            display: flex;
+            align-items: end;
+            gap: 3px;
+            height: 200px;
+        }
+
+        .bar {
+            width: 4px;
+            background: linear-gradient(to top, var(--primary), var(--accent));
+            border-radius: 2px;
+            transition: height 0.1s ease;
+            opacity: 0.7;
+        }
+
+        .music-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--success), var(--warning));
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .control-btn.playing {
+            animation: pulse 1.5s infinite;
+        }
+
+        .examples-section {
+            margin-bottom: 3rem;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: var(--text-primary);
+        }
+
+        .examples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .example-card {
+            background: var(--bg-secondary);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .example-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-xl);
+            border-color: var(--primary);
+        }
+
+        .example-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--primary);
+        }
+
+        .example-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            background: var(--bg-primary);
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 0.5rem 0;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+        }
+
+        .example-description {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .theory-section {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+            border: 1px solid var(--border);
+        }
+
+        .theory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .theory-card {
+            background: var(--bg-primary);
+            padding: 1.5rem;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .theory-card h4 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .theory-card p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .current-playing {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        .current-playing h4 {
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .current-playing p {
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+        }
+
+       
+        .symbol-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: var(--accent);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s ease;
+        }
+
+        .symbol-indicator.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        @keyframes glow {
+            0% { text-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            100% { text-shadow: 0 0 30px rgba(102, 126, 234, 0.8); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(67, 233, 123, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(67, 233, 123, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(67, 233, 123, 0); }
+        }
+
+        @keyframes noteFloat {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+
+        @keyframes symbolPop {
+            0% { transform: scale(0) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(180deg); }
+            100% { transform: scale(1) rotate(360deg); }
+        }
+
+        .floating-note {
+            position: absolute;
+            font-size: 1.5rem;
+            color: var(--accent);
+            pointer-events: none;
+            animation: noteFloat 2s ease-out forwards;
+        }
+
+        .floating-symbol {
+            position: absolute;
+            font-size: 1.2rem;
+            color: var(--warning);
+            pointer-events: none;
+            animation: symbolPop 1s ease-out forwards;
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .title {
+                font-size: 2.5rem;
+            }
+            
+            .code-actions {
+                flex-direction: column;
+            }
+            
+            .examples-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Syntax Highlighting */
+        .keyword { color: #ff79c6; }
+        .string { color: #f1fa8c; }
+        .number { color: #bd93f9; }
+        .comment { color: #6272a4; }
+        .operator { color: #50fa7b; }
+        .function { color: #8be9fd; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="title">
+                    <i class="fas fa-code"></i>
+                    C Code Music Generator
+                    <i class="fas fa-music"></i>
+                </h1>
+                <p class="subtitle">
+                    Transforme seus comandos de linguagem C em melodias únicas! 
+                    Cada palavra-chave, operador e símbolo se torna uma nota musical.
+                </p>
+            </div>
+        </header>
+
+        <!-- Main Game Area -->
+        <div class="game-container">
+            <!-- Code Panel -->
+            <div class="code-panel">
+                <h3 class="panel-title">
+                    <i class="fas fa-terminal"></i>
+                    Editor de Código C
+                </h3>
+                <div class="code-editor">
+                    <textarea 
+                        id="codeInput" 
+                        class="code-textarea" 
+                        placeholder="Digite seu código C aqui...
+
+Exemplo:
+#include <stdio.h>
+int main() {
+    int x = 10;
+    if (x > 5) {
+        printf(&quot;Hello World!&quot;);
+    }
+    return 0;
+}"
+                    ></textarea>
+                    <div class="code-actions">
+                        <button class="btn btn-primary" onclick="generateMusic()">
+                            <i class="fas fa-play"></i>
+                            Gerar Música
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearCode()">
+                            <i class="fas fa-trash"></i>
+                            Limpar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Music Panel -->
+            <div class="music-panel">
+                <h3 class="panel-title">
+                    <i class="fas fa-waveform-lines"></i>
+                    Visualizador Musical
+                </h3>
+                <div class="music-visualizer" id="visualizer">
+                    <div class="visualizer-bars" id="bars">
+                        <!-- Bars will be generated by JavaScript -->
+                    </div>
+                    <div class="symbol-indicator" id="symbolIndicator"></div>
+                </div>
+                <div class="music-controls">
+                    <button class="control-btn" id="playBtn" onclick="playMusic()">
+                        <i class="fas fa-play"></i>
+                    </button>
+                    <button class="control-btn" onclick="stopMusic()">
+                        <i class="fas fa-stop"></i>
+                    </button>
+                    <button class="control-btn" onclick="downloadMusic()">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </div>
+                <div class="current-playing" id="currentPlaying" style="display: none;">
+                    <h4>Tocando Agora:</h4>
+                    <p id="currentToken"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Examples Section -->
+        <section class="examples-section">
+            <h2 class="section-title">Exemplos de Código</h2>
+            <div class="examples-grid">
+                <div class="example-card" onclick="loadExample(0)">
+                    <div class="example-title">Hello World Básico</div>
+                    <div class="example-code">#include &lt;stdio.h&gt;
+int main() {
+    printf("Hello World!");
+    return 0;
+}</div>
+                    <div class="example-description">
+                        Programa básico que gera uma melodia simples com as palavras-chave fundamentais e símbolos percussivos.
+                    </div>
+                </div>
+
+                <div class="example-card" onclick="loadExample(1)">
+                    <div class="example-title">Loop Musical</div>
+                    <div class="example-code">for (int i = 0; i < 10; i++) {
+    printf("%d ", i);
+}</div>
+                    <div class="example-description">
+                        Loop que cria um padrão rítmico repetitivo com variações tonais e efeitos percussivos dos símbolos.
+                    </div>
+                </div>
+
+                <div class="example-card" onclick="loadExample(2)">
+                    <div class="example-title">Estrutura Condicional</div>
+                    <div class="example-code">if (x > 0) {
+    printf("Positive");
+} else {
+    printf("Negative");
+}</div>
+                    <div class="example-description">
+                        Condicionais que criam contrastes musicais entre diferentes seções com clicks e pops dos símbolos.
+                    </div>
+                </div>
+
+                <div class="example-card" onclick="loadExample(3)">
+                    <div class="example-title">Função Complexa</div>
+                    <div class="example-code">int fibonacci(int n) {
+    if (n <= 1) return n;
+    return fibonacci(n-1) + fibonacci(n-2);
+}</div>
+                    <div class="example-description">
+                        Recursão que gera padrões musicais fractais e harmônicos com percussão rica dos símbolos.
+                    </div>
+                </div>
+
+                <div class="example-card" onclick="loadExample(4)">
+                    <div class="example-title">Array e Loops</div>
+                    <div class="example-code">int arr[5] = {1, 2, 3, 4, 5};
+for (int i = 0; i < 5; i++) {
+    arr[i] *= 2;
+}</div>
+                    <div class="example-description">
+                        Arrays criam sequências harmônicas e loops adicionam ritmo com efeitos percussivos únicos.
+                    </div>
+                </div>
+
+                <div class="example-card" onclick="loadExample(5)">
+                    <div class="example-title">Switch Case Musical</div>
+                    <div class="example-code">switch (note) {
+    case 'C': freq = 261; break;
+    case 'D': freq = 293; break;
+    case 'E': freq = 329; break;
+    default: freq = 440;
+}</div>
+                    <div class="example-description">
+                        Switch cases criam progressões de acordes e mudanças tonais com rica textura percussiva.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Music Theory Section -->
+        <section class="theory-section">
+            <h2 class="section-title">Como Funciona a Conversão</h2>
+            <div class="theory-grid">
+                <div class="theory-card">
+                    <h4>Palavras-chave → Notas</h4>
+                    <p>Cada palavra-chave do C é mapeada para uma nota específica: 'int' = Dó, 'float' = Ré, 'if' = Mi, 'for' = Fá, 'while' = Sol, etc.</p>
+                </div>
+                <div class="theory-card">
+                    <h4>Operadores → Acordes</h4>
+                    <p>Operadores matemáticos criam acordes: '+' = acorde maior, '-' = acorde menor, '*' = acorde aumentado, '/' = acorde diminuto.</p>
+                </div>
+                <div class="theory-card">
+                    <h4>Símbolos → Percussão</h4>
+                    <p>Símbolos criam efeitos percussivos curtos: ';' = click, '(' = pop, ')' = snap, '{' = kick, '}' = snare, '[' = hi-hat, ']' = crash.</p>
+                </div>
+                <div class="theory-card">
+                    <h4>Estruturas → Harmonia</h4>
+                    <p>Estruturas de controle criam progressões: loops = repetição melódica, condicionais = modulação tonal.</p>
+                </div>
+                <div class="theory-card">
+                    <h4>Variáveis → Timbres</h4>
+                    <p>Tipos de dados definem instrumentos: 'int' = piano, 'float' = violino, 'char' = flauta, 'double' = violoncelo.</p>
+                </div>
+                <div class="theory-card">
+                    <h4>Pontuação → Ritmo</h4>
+                    <p>Cada símbolo tem seu som único: ',' = tick suave, '.' = pop seco, ':' = click metálico, '!' = explosão curta.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Audio Context
+        let audioContext;
+        let isPlaying = false;
+        let currentSequence = [];
+        let currentIndex = 0;
+        let playInterval;
+
+        // Note frequencies (C4 to B5)
+        const noteFrequencies = {
+            'C': 261.63, 'C#': 277.18, 'D': 293.66, 'D#': 311.13,
+            'E': 329.63, 'F': 349.23, 'F#': 369.99, 'G': 392.00,
+            'G#': 415.30, 'A': 440.00, 'A#': 466.16, 'B': 493.88,
+            'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46,
+            'G5': 783.99, 'A5': 880.00, 'B5': 987.77
+        };
+
+        // C Keywords to Notes mapping
+        const keywordToNote = {
+            // Data types
+            'int': 'C', 'float': 'D', 'double': 'E', 'char': 'F',
+            'void': 'G', 'long': 'A', 'short': 'B', 'unsigned': 'C5',
+            
+            // Control structures
+            'if': 'D5', 'else': 'E5', 'for': 'F5', 'while': 'G5',
+            'do': 'A5', 'switch': 'B5', 'case': 'C', 'default': 'D',
+            'break': 'E', 'continue': 'F', 'return': 'G',
+            
+            // Functions and includes
+            'include': 'A', 'stdio': 'B', 'main': 'C5', 'printf': 'D5',
+            'scanf': 'E5', 'malloc': 'F5', 'free': 'G5',
+            
+            // Operators (chords)
+            '+': ['C', 'E', 'G'], '-': ['C', 'D#', 'G'], 
+            '*': ['C', 'E', 'G#'], '/': ['C', 'D#', 'F#'],
+            '=': ['F', 'A', 'C5'], '==': ['G', 'B', 'D5'],
+            '!=': ['A', 'C5', 'E5'], '<': ['C', 'F', 'A'],
+            '>': ['D', 'G', 'B'], '<=': ['E', 'A', 'C5'],
+            '>=': ['F', 'B', 'D5'], '&&': ['G', 'C5', 'E5'],
+            '||': ['A', 'D5', 'F5'],
+            
+            // Symbols (percussion sounds)
+            ';': { type: 'percussion', freq: 800, name: 'click' },
+            '(': { type: 'percussion', freq: 600, name: 'pop' },
+            ')': { type: 'percussion', freq: 650, name: 'snap' },
+            '{': { type: 'percussion', freq: 200, name: 'kick' },
+            '}': { type: 'percussion', freq: 400, name: 'snare' },
+            '[': { type: 'percussion', freq: 1200, name: 'hi-hat' },
+            ']': { type: 'percussion', freq: 1000, name: 'crash' },
+            ',': { type: 'percussion', freq: 900, name: 'tick' },
+            '.': { type: 'percussion', freq: 1100, name: 'pop-dry' },
+            ':': { type: 'percussion', freq: 750, name: 'click-metal' },
+            '!': { type: 'percussion', freq: 500, name: 'explosion' },
+            '?': { type: 'percussion', freq: 850, name: 'question' },
+            '#': { type: 'percussion', freq: 1300, name: 'hash' },
+            '%': { type: 'percussion', freq: 950, name: 'percent' },
+            '&': { type: 'percussion', freq: 700, name: 'ampersand' },
+            '|': { type: 'percussion', freq: 550, name: 'pipe' },
+            '^': { type: 'percussion', freq: 1150, name: 'caret' },
+            '~': { type: 'percussion', freq: 450, name: 'tilde' },
+            '"': { type: 'percussion', freq: 1050, name: 'quote' },
+            "'": { type: 'percussion', freq: 1250, name: 'apostrophe' }
+        };
+
+        // Examples array
+        const examples = [
+            `#include <stdio.h>
+int main() {
+    printf("Hello World!");
+    return 0;
+}`,
+            `for (int i = 0; i < 10; i++) {
+    printf("%d ", i);
+}`,
+            `if (x > 0) {
+    printf("Positive");
+} else {
+    printf("Negative");
+}`,
+            `int fibonacci(int n) {
+    if (n <= 1) return n;
+    return fibonacci(n-1) + fibonacci(n-2);
+}`,
+            `int arr[5] = {1, 2, 3, 4, 5};
+for (int i = 0; i < 5; i++) {
+    arr[i] *= 2;
+}`,
+            `switch (note) {
+    case 'C': freq = 261; break;
+    case 'D': freq = 293; break;
+    case 'E': freq = 329; break;
+    default: freq = 440;
+}`
+        ];
+
+        // Initialize audio context
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Generate visualizer bars
+        function generateBars() {
+            const barsContainer = document.getElementById('bars');
+            barsContainer.innerHTML = '';
+            
+            for (let i = 0; i < 50; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'bar';
+                bar.style.height = '10px';
+                barsContainer.appendChild(bar);
+            }
+        }
+
+        // Update visualizer
+        function updateVisualizer(frequency, isPercussion = false) {
+            const bars = document.querySelectorAll('.bar');
+            bars.forEach((bar, index) => {
+                const height = Math.random() * (isPercussion ? 100 : 150) + 10;
+                bar.style.height = height + 'px';
+                bar.style.opacity = Math.random() * 0.8 + 0.2;
+                
+                if (isPercussion) {
+                    bar.style.background = 'linear-gradient(to top, #43e97b, #38f9d7)';
+                    setTimeout(() => {
+                        bar.style.background = 'linear-gradient(to top, var(--primary), var(--accent))';
+                    }, 100);
+                }
+            });
+        }
+
+        // Create floating note effect
+        function createFloatingNote(isSymbol = false) {
+            const visualizer = document.getElementById('visualizer');
+            const noteElement = document.createElement('div');
+            noteElement.className = isSymbol ? 'floating-symbol' : 'floating-note';
+            noteElement.innerHTML = isSymbol ? '●' : '♪';
+            noteElement.style.left = Math.random() * 80 + 10 + '%';
+            noteElement.style.top = '80%';
+            
+            visualizer.appendChild(noteElement);
+            
+            setTimeout(() => {
+                if (visualizer.contains(noteElement)) {
+                    visualizer.removeChild(noteElement);
+                }
+            }, isSymbol ? 1000 : 2000);
+        }
+
+        // Show symbol indicator
+        function showSymbolIndicator(symbolName) {
+            const indicator = document.getElementById('symbolIndicator');
+            indicator.textContent = symbolName.toUpperCase();
+            indicator.classList.add('show');
+            
+            setTimeout(() => {
+                indicator.classList.remove('show');
+            }, 300);
+        }
+
+        // Play percussion sound
+        function playPercussion(freq, duration = 0.1, name = 'click') {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            const filter = audioContext.createBiquadFilter();
+            
+            oscillator.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            // Different waveforms for different percussion sounds
+            const waveforms = {
+                'kick': 'sine',
+                'snare': 'sawtooth',
+                'hi-hat': 'square',
+                'crash': 'triangle',
+                'click': 'square',
+                'pop': 'sine',
+                'snap': 'sawtooth'
+            };
+            
+            oscillator.type = waveforms[name] || 'square';
+            oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+            
+            // Quick frequency drop for kick-like sounds
+            if (name === 'kick' || name === 'explosion') {
+                oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + duration);
+            }
+            
+            // Filter settings for different sounds
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(freq * 2, audioContext.currentTime);
+            
+            // Volume envelope
+            gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+            
+            updateVisualizer(freq, true);
+            createFloatingNote(true);
+            showSymbolIndicator(name);
+        }
+
+        // Play a single note
+        function playNote(frequency, duration = 0.3, type = 'sine') {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+            
+            updateVisualizer(frequency);
+            createFloatingNote();
+        }
+
+        function playChord(frequencies, duration = 0.5) {
+            frequencies.forEach(freq => {
+                if (typeof freq === 'string' && noteFrequencies[freq]) {
+                    playNote(noteFrequencies[freq], duration, 'triangle');
+                }
+            });
+        }
+
+        // Parse C code into musical tokens
+        function parseCode(code) {
+            const tokens = [];
+            
+            // Remove comments but keep track of them
+            code = code.replace(/\/\*[\s\S]*?\*\//g, ' ')
+                      .replace(/\/\/.*$/gm, ' ');
+            
+            // Enhanced tokenize to catch all symbols
+            const tokenRegex = /(\w+|[+\-*\/=<>!&|^~%]+|[{}();,\[\].:'"#?]|"[^"]*"|'[^']*'|\d+)/g;
+            let match;
+            
+            while ((match = tokenRegex.exec(code)) !== null) {
+                const token = match[1];
+                
+                if (keywordToNote[token]) {
+                    tokens.push({
+                        token: token,
+                        type: keywordToNote[token].type || 'keyword',
+                        music: keywordToNote[token]
+                    });
+                } else if (/^\d+$/.test(token)) {
+                    // Numbers become note variations
+                    const num = parseInt(token) % 12;
+                    const notes = Object.keys(noteFrequencies);
+                    tokens.push({
+                        token: token,
+                        type: 'number',
+                        music: notes[num]
+                    });
+                } else if (/^".*"$/.test(token) || /^'.*'$/.test(token)) {
+                    // Strings become arpeggios
+                    tokens.push({
+                        token: token,
+                        type: 'string',
+                        music: ['C', 'E', 'G', 'C5']
+                    });
+                } else {
+                    // Unknown tokens become random notes
+                    const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+                    tokens.push({
+                        token: token,
+                        type: 'identifier',
+                        music: notes[Math.floor(Math.random() * notes.length)]
+                    });
+                }
+            }
+            
+            return tokens;
+        }
+
+        // Generate music from code
+        function generateMusic() {
+            initAudio();
+            
+            const code = document.getElementById('codeInput').value;
+            if (!code.trim()) {
+                alert('Por favor, digite algum código C!');
+                return;
+            }
+            
+            currentSequence = parseCode(code);
+            currentIndex = 0;
+            
+            // Show current playing section
+            document.getElementById('currentPlaying').style.display = 'block';
+            
+            // Start playing
+            playMusic();
+        }
+
+        // Play the generated music
+        function playMusic() {
+            if (currentSequence.length === 0) {
+                alert('Primeiro gere a música a partir do código!');
+                return;
+            }
+            
+            if (isPlaying) {
+                stopMusic();
+                return;
+            }
+            
+            isPlaying = true;
+            const playBtn = document.getElementById('playBtn');
+            playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+            playBtn.classList.add('playing');
+            
+            playInterval = setInterval(() => {
+                if (currentIndex >= currentSequence.length) {
+                    stopMusic();
+                    return;
+                }
+                
+                const current = currentSequence[currentIndex];
+                document.getElementById('currentToken').textContent = current.token;
+                
+                if (current.type === 'percussion') {
+                    // Play percussion sound
+                    playPercussion(current.music.freq, 0.1, current.music.name);
+                } else if (Array.isArray(current.music)) {
+                    // Play chord or arpeggio
+                    if (current.type === 'string') {
+                        // Arpeggio for strings
+                        current.music.forEach((note, i) => {
+                            setTimeout(() => {
+                                if (noteFrequencies[note]) {
+                                    playNote(noteFrequencies[note], 0.2, 'triangle');
+                                }
+                            }, i * 100);
+                        });
+                    } else {
+                        // Chord for operators
+                        playChord(current.music);
+                    }
+                } else if (typeof current.music === 'string' && noteFrequencies[current.music]) {
+                    // Single note
+                    const instrument = current.type === 'keyword' ? 'sawtooth' : 
+                                     current.type === 'number' ? 'square' : 'sine';
+                    playNote(noteFrequencies[current.music], 0.4, instrument);
+                }
+                
+                currentIndex++;
+            }, 300); // Faster tempo to accommodate percussion
+        }
+
+        // Stop music
+        function stopMusic() {
+            isPlaying = false;
+            if (playInterval) {
+                clearInterval(playInterval);
+            }
+            
+            const playBtn = document.getElementById('playBtn');
+            playBtn.innerHTML = '<i class="fas fa-play"></i>';
+            playBtn.classList.remove('playing');
+            
+            currentIndex = 0;
+            
+            // Reset visualizer
+            const bars = document.querySelectorAll('.bar');
+            bars.forEach(bar => {
+                bar.style.height = '10px';
+                bar.style.opacity = '0.7';
+                bar.style.background = 'linear-gradient(to top, var(--primary), var(--accent))';
+            });
+        }
+
+        // Clear code
+        function clearCode() {
+            document.getElementById('codeInput').value = '';
+            stopMusic();
+            currentSequence = [];
+            document.getElementById('currentPlaying').style.display = 'none';
+        }
+
+        // Load example
+        function loadExample(index) {
+            document.getElementById('codeInput').value = examples[index];
+        }
+
+        // Download music (placeholder)
+        function downloadMusic() {
+            if (currentSequence.length === 0) {
+                alert('Primeiro gere a música a partir do código!');
+                return;
+            }
+            
+            alert('Funcionalidade de download em desenvolvimento! 🎵');
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            generateBars();
+            
+            const codeInput = document.getElementById('codeInput');
+            codeInput.addEventListener('input', function() {
+               
+            });
+        });
+
+        document.addEventListener('click', function() {
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        });
+    </script>
+</body>
+</html>
